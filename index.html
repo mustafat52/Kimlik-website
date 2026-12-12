@@ -509,7 +509,7 @@ html[dir=rtl] .idf li.ok .v{clip-path:inset(0 0 0 0)}
     images:['work/one.jpg','work/two.jpg'],
     ar:{client:'…',title:'…',challenge:'…',direction:'…',deliverables:'…',outcome:'…'}}
    ===================================================================== */
-var WORK=[];
+var WORK=[],LITE=innerWidth<760;
 
 var root=document.documentElement;root.classList.add('js');
 var RM=matchMedia('(prefers-reduced-motion:reduce)').matches,TAU=Math.PI*2,ar=false;
@@ -674,7 +674,7 @@ function story(){
  fpara.textContent=RM?T(['A logo is what you look like. An identity is how you sound, what you post, and what people expect from you next.','الشعار هو شكلك. أما الهوية فهي صوتك وما تنشره وما ينتظره الناس منك.']):T(FF[Math.max(0,n-1)][2]);
  fcount.textContent=T(['Posts published: ','المنشورات: '])+n+' / 6';
  stb.classList.toggle('on',p>.93);
- if(!FC)FC=fit(fc);var x=FC.x;x.clearRect(0,0,FC.w,FC.h);x.strokeStyle='#fff';x.globalAlpha=.1;x.lineWidth=.7;
+ if(LITE)return;if(!FC)FC=fit(fc);var x=FC.x;x.clearRect(0,0,FC.w,FC.h);x.strokeStyle='#fff';x.globalAlpha=.1;x.lineWidth=.7;
  rosette(x,FC.w*(ar?.28:.72),FC.h*.5,Math.max(FC.w,FC.h)*.5,{layers:40,n:6,m:3,amp:.08,amp2:.05,ph:p*9,tw:3+p*4,rot:p*3});
 }
 if(RM){fl.style.height='auto';var st=fl.querySelector('.sticky');st.style.position='relative';st.style.height='auto';st.style.minHeight='100svh';st.style.paddingBlock='5rem'}
@@ -701,8 +701,8 @@ addEventListener('pointermove',function(e){tx=e.clientX/innerWidth;ty=e.clientY/
 function draw(t){var x=B.x,w=B.w,h=B.h,s=scrollY/600,big=Math.max(w,h)*.6;x.clearRect(0,0,w,h);x.lineWidth=.7;x.strokeStyle='#fff';x.globalAlpha=.2;
  rosette(x,w*(.8+mx*.04),h*.45,big,{layers:46,n:7,m:4,amp:.07+my*.08,amp2:.04,ph:t*.0002+mx*3,tw:3+s*2+my*2,rot:s});x.globalAlpha=.1;
  rosette(x,w*.1,h*.95,big*.55,{layers:32,n:5,m:3,amp:.08,amp2:.05,ph:-t*.00015+my*2,tw:4,rot:-s})}
-function loop(t){if(vis){mx+=(tx-mx)*.06;my+=(ty-my)*.06;draw(t)}requestAnimationFrame(loop)}
-if(RM)draw(0);else{new IntersectionObserver(function(e){vis=e[0].isIntersecting}).observe(bg);requestAnimationFrame(loop)}
+var lt=0;function loop(t){if(vis&&t-lt>33){lt=t;mx+=(tx-mx)*.06;my+=(ty-my)*.06;draw(t)}requestAnimationFrame(loop)}
+if(RM||LITE)draw(0);else{new IntersectionObserver(function(e){vis=e[0].isIntersecting}).observe(bg);requestAnimationFrame(loop)}
 
 /* ---------- hero board: draggable studio artifacts + multiplayer cursors ---------- */
 var board=$('#board'),ARTS=$$('.art'),drag=null,zi=10;
@@ -718,13 +718,13 @@ if(!RM)addEventListener('pointermove',function(e){board.style.setProperty('--px'
 var CS=$$('.fcu').map(function(el,i){return{el:el,x:60+i*70,y:90+i*50,tx:0,ty:0,t:0}});
 function pick(c){var a=ARTS[Math.floor(Math.random()*ARTS.length)],b=board.getBoundingClientRect(),r=a.getBoundingClientRect();c.tx=r.left-b.left+r.width*(.2+Math.random()*.6);c.ty=r.top-b.top+r.height*(.2+Math.random()*.6);c.t=performance.now()+2200+Math.random()*2400}
 function cmove(now){if(vis)CS.forEach(function(c){if(now>c.t)pick(c);c.x+=(c.tx-c.x)*.035;c.y+=(c.ty-c.y)*.035;c.el.style.transform='translate('+c.x+'px,'+c.y+'px)'});requestAnimationFrame(cmove)}
-CS.forEach(pick);if(RM)CS.forEach(function(c){c.el.style.transform='translate('+c.tx+'px,'+c.ty+'px)'});else requestAnimationFrame(cmove);
+CS.forEach(pick);if(LITE){}else if(RM)CS.forEach(function(c){c.el.style.transform='translate('+c.tx+'px,'+c.ty+'px)'});else requestAnimationFrame(cmove);
 
 /* ---------- intro: the studio builds its own board ----------
    Plays once when the board comes into view. Any click, scroll or key
    jumps straight to the finished board. Skipped for reduced motion. */
 (function(){
- if(RM||!board.animate){board.classList.remove('pre');return}
+ if(RM||LITE||!board.animate){board.classList.remove('pre');return}
  var anims=[],waits=[],started=false,over=false,ghost=null;
  var SKIP=['pointerdown','wheel','keydown','touchmove'];
  var EASE='cubic-bezier(.3,.7,.2,1)';
@@ -1043,7 +1043,7 @@ var r=bi.querySelector('input'),touched=false;
 function set(v){bi.style.setProperty('--cut',v+'%')}
 ['input','pointerdown','focus'].forEach(function(k){r.addEventListener(k,function(){touched=true;set(r.value)})});
 if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-(function sweep(t){if(!touched){var v=50+Math.sin((t||0)/1400)*32;r.value=v;set(v)}requestAnimationFrame(sweep)})();
+(function sweep(t){if(!touched&&bi.getBoundingClientRect().top<innerHeight&&bi.getBoundingClientRect().bottom>0){var v=50+Math.sin((t||0)/1400)*32;r.value=v;set(v)}requestAnimationFrame(sweep)})();
 })();
 </script>
 <style id="mobile-pass">
@@ -1075,6 +1075,33 @@ html{overflow-x:clip}
 if(!matchMedia('(max-width:759px)').matches)return;
 var P={win:[18,9,64],poster:[1,37,26],post:[65,42,33],ty:[25,52,45],note:[2,72,31],pal:[24,84,58],badge:[78,70,20]};
 Object.keys(P).forEach(function(k){var e=document.querySelector('.board .art.'+k);if(!e)return;e.style.left=P[k][0]+'%';e.style.top=P[k][1]+'%';e.style.width=P[k][2]+'%'});
+})();
+</script>
+<style id="perf-pass">
+.off,.off *,.off *::before,.off *::after{animation-play-state:paused!important}
+@keyframes word{from{opacity:0;translate:0 40px}}
+@keyframes say{from{opacity:0;translate:-20px 0}}
+@media(max-width:759px){
+ nav{backdrop-filter:none;background:#004aad}
+ #bg,.spin,.board .wh em,.board .hrt,.stampbig{animation:none!important}
+ .board{height:460px}
+ .board .fname,.board .fcu{display:none}
+ .board .art{box-shadow:0 8px 16px #0004;transform:none;animation:none!important}
+ .js .board .art{opacity:0}
+ .js .board.go .art{opacity:1;animation:mpop .5s var(--ease) backwards!important}
+ .board.go .win{animation-delay:.08s!important}.board.go .poster{animation-delay:.16s!important}.board.go .post{animation-delay:.24s!important}.board.go .note{animation-delay:.32s!important}.board.go .pal{animation-delay:.4s!important}.board.go .badge{animation-delay:.48s!important}
+ @keyframes mpop{from{opacity:0;translate:0 24px}}
+}
+</style>
+<script id="perf-script">
+(function(){
+var io=new IntersectionObserver(function(es){es.forEach(function(e){e.target.classList.toggle('off',!e.isIntersecting)})},{rootMargin:'100px'});
+[].forEach.call(document.querySelectorAll('header,section,footer'),function(n){io.observe(n)});
+var b=document.getElementById('board');
+new IntersectionObserver(function(e,o){if(e[0].isIntersecting){b.classList.add('go');o.disconnect()}},{threshold:.1}).observe(b);
+if(!matchMedia('(max-width:759px)').matches)return;
+var P={ty:[23,3,54],win:[14,22,72],poster:[3,56,24],post:[64,56,33],note:[29,65,32],pal:[4,86,73],badge:[80,85,17]};
+Object.keys(P).forEach(function(k){var e=b.querySelector('.art.'+k);if(!e)return;e.style.left=P[k][0]+'%';e.style.top=P[k][1]+'%';e.style.width=P[k][2]+'%'});
 })();
 </script>
 </body>
